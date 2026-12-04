@@ -23,6 +23,7 @@ public class GetWishlistAppIds(IHttpClientFactory httpClientFactory, ILogger<Get
     /// </summary>
     /// <param name="profileId">SteamID64 of the Steam profile whose wishlist is fetched.</param>
     /// <returns>The Steam app IDs on the wishlist.</returns>
+    /// <exception cref="InvalidOperationException">The response has no wishlist items, so the run fails instead of treating every notified app as off sale.</exception>
     [Function(FunctionNames.GetWishlistAppIdsActivity)]
     public async Task<List<long>> GetWishlistAppIdsActivity([ActivityTrigger] string profileId)
     {
@@ -32,6 +33,11 @@ public class GetWishlistAppIds(IHttpClientFactory httpClientFactory, ILogger<Get
         HttpClient client = httpClientFactory.CreateClient(nameof(GetWishlistAppIds));
         WishlistApiResponse? result = await client.GetFromJsonAsync<WishlistApiResponse>(url);
         IList<WishlistItem>? items = result?.Response?.Items ?? throw new InvalidOperationException("Failed to get wishlist items.");
+        if (items.Count == 0)
+        {
+            throw new InvalidOperationException("Failed to get wishlist items.");
+        }
+
         List<long> appIds = [.. items.Select(item => item.AppId)];
         logger.LogInformation("Got {AppIdsCount} app ids.", appIds.Count);
         return appIds;
