@@ -33,7 +33,7 @@ WatchWishlistSale is a serverless batch application implemented using Durable Fu
 
 The processing executed by [`Orchestrations/WatchWishlistOrchestrator.cs`](../Orchestrations/WatchWishlistOrchestrator.cs) follows this sequence:
 
-1. **Retrieve list of wishlist app IDs**: [`GetWishlistAppIds`](../Activities/GetWishlistAppIds.cs) calls Steam's Web API (`IWishlistService/GetWishlist/v1`).
+1. **Retrieve list of wishlist app IDs**: [`GetWishlistAppIds`](../Activities/GetWishlistAppIds.cs) calls Steam's Web API (`IWishlistService/GetWishlist/v1`). A response with no wishlist items is treated as a fetch failure: the activity throws, so the orchestration fails before the notification state entity is changed and notification history is preserved.
 2. **Retrieve app details in parallel**: [`GetAppDetails`](../Activities/GetAppDetails.cs) runs in parallel using the Fan-out/Fan-in pattern. Taking Steam Store API rate limits into account, the requests are chunked into batches with delays between chunks (see [`WatchWishlistOrchestrator.cs`](../Orchestrations/WatchWishlistOrchestrator.cs) for specific chunk sizes and wait times). A non-success HTTP response from the Steam `appdetails` API makes the activity throw, so the activity retry policy applies; if retries are exhausted the orchestration fails before the notification state entity is changed, so notification history is preserved.
 3. **Extract apps on sale**: [`FilterSaleApps`](../Activities/FilterSaleApps.cs) keeps only apps with price information and non-zero discount rates.
 4. **Retrieve previous notification state**: Gets a snapshot from [`NotificationStateEntity`](../Entities/NotificationStateEntity.cs) showing which apps were previously notified at what prices.
